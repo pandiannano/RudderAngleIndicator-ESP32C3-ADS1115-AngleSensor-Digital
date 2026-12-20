@@ -14,7 +14,7 @@ RudderAngleIndicator/          <- Arduino sketch folder (also the PlatformIO src
   console.cpp / console.h      serial calibration / configuration commands
   settings.cpp / settings.h    calibration storage in flash (NVS)
   ads1115.cpp / ads1115.h      non-blocking ADS1115 driver (no external library)
-tools/RaiConfigurator/         Windows GUI for configuration + calibration (RaiConfigurator.exe)
+tools/rai_config/              RAI Config: Windows GUI for configuration + calibration (RAI-Config.exe)
 test/                          PC unit tests (firmware maths, configurator parser)
 platformio.ini
 ```
@@ -248,11 +248,11 @@ defaults are now centre 0 / scale 2.0, which gives the 270–360 / 0–90 mappin
 re-synchronises the HMI because there is no needle stop to home against. Every setting change is
 saved to flash straight away; `SAVE` exists for completeness.
 
-## 10. Windows configuration tool
+## 10. Windows configuration tool (RAI Config)
 
-`tools/RaiConfigurator/RaiConfigurator.exe` gives every command above a button or field, with
-live readings and the device console in one window. See
-[tools/RaiConfigurator/README.md](tools/RaiConfigurator/README.md).
+`tools/rai_config/dist/RAI-Config.exe` gives every command above a button or field. It has a live
+rudder gauge and oil level bar, guided calibration, backup/restore, a calibration report and a
+colour-coded console. See [tools/rai_config/README.md](tools/rai_config/README.md).
 
 ## 11. Tests
 
