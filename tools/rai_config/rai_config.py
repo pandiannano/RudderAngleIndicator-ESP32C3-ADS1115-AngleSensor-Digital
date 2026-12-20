@@ -46,6 +46,11 @@ C_TEXT = "#222222"
 C_BG_ROW = "#eef5ee"
 
 ESPRESSIF_VID = 0x303A
+UI = 1.0      # set from the screen DPI at start-up; scales the hand-drawn canvases
+
+
+def S(v):
+    return int(round(v * UI))
 PORT_HINTS = ("USB", "JTAG", "CH340", "CP210", "ESP")
 
 BUZZER_PRESETS = {
@@ -161,12 +166,11 @@ class SerialLink:
 class RudderGauge(tk.Canvas):
     """Semicircular rudder dial -55..+55 deg with normal / warning / alarm zones."""
 
-    W, H = 320, 200
-
     def __init__(self, master, **kw):
+        self.W, self.H = S(320), S(200)
         super().__init__(master, width=self.W, height=self.H, bg="white", highlightthickness=1,
                          highlightbackground="#cccccc", **kw)
-        self.cx, self.cy, self.r = self.W // 2, 136, 124
+        self.cx, self.cy, self.r = self.W // 2, S(136), S(124)
         self.limit, self.alarm = 45.0, 48.0
         self._value = None
         self._stale = False
@@ -180,7 +184,7 @@ class RudderGauge(tk.Canvas):
         # canvas arcs: 0 = east, counter-clockwise; our 0 is north, +deg clockwise
         start = 90 - d1 * 90.0 / GAUGE_SPAN
         extent = (d1 - d0) * 90.0 / GAUGE_SPAN
-        rr = self.r - 4
+        rr = self.r - S(4)
         self.create_arc(self.cx - rr, self.cy - rr, self.cx + rr, self.cy + rr, start=start, extent=extent,
                         style=tk.ARC, width=width, outline=colour)
 
@@ -194,27 +198,28 @@ class RudderGauge(tk.Canvas):
     def redraw(self):
         self.delete("all")
         lim, al = min(self.limit, GAUGE_SPAN), min(self.alarm, GAUGE_SPAN)
-        self._arc(-lim, lim, "#5aa469", 8)
+        self._arc(-lim, lim, "#5aa469", S(8))
         if al > lim:
-            self._arc(lim, al, "#e0a030", 8)
-            self._arc(-al, -lim, "#e0a030", 8)
-        self._arc(al, GAUGE_SPAN, "#d9534f", 8)
-        self._arc(-GAUGE_SPAN, -al, "#d9534f", 8)
+            self._arc(lim, al, "#e0a030", S(8))
+            self._arc(-al, -lim, "#e0a030", S(8))
+        self._arc(al, GAUGE_SPAN, "#d9534f", S(8))
+        self._arc(-GAUGE_SPAN, -al, "#d9534f", S(8))
         for d in range(-55, 56, 5):
             major = d % 15 == 0
-            x1, y1 = self._pt(d, self.r - 12)
-            x2, y2 = self._pt(d, self.r - (26 if major else 19))
-            self.create_line(x1, y1, x2, y2, width=2 if major else 1, fill="#444")
+            x1, y1 = self._pt(d, self.r - S(12))
+            x2, y2 = self._pt(d, self.r - S(26 if major else 19))
+            self.create_line(x1, y1, x2, y2, width=S(2) if major else max(1, S(1)), fill="#444")
             if major:
-                xt, yt = self._pt(d, self.r - 40)
+                xt, yt = self._pt(d, self.r - S(40))
                 self.create_text(xt, yt, text=f"{d:+d}" if d else "0", font=("Segoe UI", 9), fill="#333")
-        self.create_text(14, self.cy + 14, text="\u2212", anchor="w", font=("Segoe UI", 12, "bold"), fill="#666")
-        self.create_text(self.W - 14, self.cy + 14, text="+", anchor="e", font=("Segoe UI", 12, "bold"), fill="#666")
-        self.needle = self.create_line(self.cx, self.cy, self.cx, self.cy - self.r + 30, width=4, fill=C_ERR,
+        self.create_text(S(14), self.cy + S(14), text="\u2212", anchor="w", font=("Segoe UI", 12, "bold"), fill="#666")
+        self.create_text(self.W - S(14), self.cy + S(14), text="+", anchor="e", font=("Segoe UI", 12, "bold"),
+                         fill="#666")
+        self.needle = self.create_line(self.cx, self.cy, self.cx, self.cy - self.r + S(30), width=S(4), fill=C_ERR,
                                        capstyle=tk.ROUND)
-        self.create_oval(self.cx - 9, self.cy - 9, self.cx + 9, self.cy + 9, fill="#333", outline="")
-        self.value_text = self.create_text(self.cx, self.cy + 34, text="--", font=("Segoe UI", 20, "bold"), fill=C_TEXT)
-        self.sub_text = self.create_text(self.cx, self.cy + 57, text="", font=("Segoe UI", 8), fill=C_MUTED)
+        self.create_oval(self.cx - S(9), self.cy - S(9), self.cx + S(9), self.cy + S(9), fill="#333", outline="")
+        self.value_text = self.create_text(self.cx, self.cy + S(34), text="--", font=("Segoe UI", 20, "bold"), fill=C_TEXT)
+        self.sub_text = self.create_text(self.cx, self.cy + S(57), text="", font=("Segoe UI", 8), fill=C_MUTED)
         self.set_angle(self._value, self._stale)
 
     def set_angle(self, deg, stale=False, sub=""):
@@ -228,7 +233,7 @@ class RudderGauge(tk.Canvas):
         self.itemconfigure(self.value_text, text=f"{deg:+.1f}\u00b0", fill=colour)
         self.itemconfigure(self.sub_text, text=sub)
         d = max(-GAUGE_SPAN, min(GAUGE_SPAN, deg))
-        x, y = self._pt(d, self.r - 30)
+        x, y = self._pt(d, self.r - S(30))
         self.coords(self.needle, self.cx, self.cy, x, y)
         self.itemconfigure(self.needle, state=tk.NORMAL, fill="#999999" if stale else C_ERR)
 
@@ -237,15 +242,15 @@ class LevelBar(tk.Canvas):
     """13-segment vertical oil level bar."""
 
     def __init__(self, master, **kw):
-        super().__init__(master, width=86, height=200, bg="white", highlightthickness=1,
+        super().__init__(master, width=S(86), height=S(200), bg="white", highlightthickness=1,
                          highlightbackground="#cccccc", **kw)
         self.rects = []
-        h = 166 / NUM_LEVELS
+        h = S(166) / NUM_LEVELS
         for i in range(NUM_LEVELS):
-            y2 = 174 - i * h
-            self.rects.append(self.create_rectangle(12, y2 - h + 2, 44, y2, fill="#eeeeee", outline="#bbbbbb"))
-            self.create_text(62, y2 - h / 2 + 1, text=str(i + 1), font=("Segoe UI", 7), fill="#555")
-        self.pct = self.create_text(43, 189, text="--", font=("Segoe UI", 9, "bold"), fill=C_TEXT)
+            y2 = S(174) - i * h
+            self.rects.append(self.create_rectangle(S(12), y2 - h + S(2), S(44), y2, fill="#eeeeee", outline="#bbbbbb"))
+            self.create_text(S(62), y2 - h / 2 + 1, text=str(i + 1), font=("Segoe UI", 7), fill="#555")
+        self.pct = self.create_text(S(43), S(189), text="--", font=("Segoe UI", 9, "bold"), fill=C_TEXT)
         self.low = 2
 
     def set_level(self, level, percent=None, fault=False, low=None, disabled=False):
@@ -276,7 +281,7 @@ class BuzzerPreview(tk.Canvas):
     """Timeline of the ON/OFF buzzer pattern."""
 
     def __init__(self, master, **kw):
-        super().__init__(master, width=330, height=54, bg="white", highlightthickness=1,
+        super().__init__(master, width=S(330), height=S(54), bg="white", highlightthickness=1,
                          highlightbackground="#cccccc", **kw)
 
     def show(self, on_ms, off_ms):
@@ -286,19 +291,19 @@ class BuzzerPreview(tk.Canvas):
         except (TypeError, ValueError):
             return
         total = 10000.0
-        x0, w = 10, 310
-        self.create_line(x0, 38, x0 + w, 38, fill="#999")
+        x0, w = S(10), S(310)
+        self.create_line(x0, S(38), x0 + w, S(38), fill="#999")
         t = 0.0
         while t < total:
             a = x0 + w * t / total
             b = x0 + w * min(t + on, total) / total
-            self.create_rectangle(a, 14, max(a + 1, b), 38, fill=C_ACCENT, outline="")
+            self.create_rectangle(a, S(14), max(a + 1, b), S(38), fill=C_ACCENT, outline="")
             t += on + off
         for s in range(0, 11, 2):
             x = x0 + w * s / 10
-            self.create_line(x, 38, x, 42, fill="#999")
-            self.create_text(x, 49, text=f"{s}s", font=("Segoe UI", 7), fill="#666")
-        self.create_text(x0 + w, 6, anchor="ne", font=("Segoe UI", 7), fill="#666",
+            self.create_line(x, S(38), x, S(42), fill="#999")
+            self.create_text(x, S(49), text=f"{s}s", font=("Segoe UI", 7), fill="#666")
+        self.create_text(x0 + w, S(6), anchor="ne", font=("Segoe UI", 7), fill="#666",
                          text=f"period {(on + off) / 1000:.1f} s, beeping {100 * on / (on + off):.0f}% of the time")
 
 
@@ -318,16 +323,13 @@ def labeled_entry(parent, row, text, width=10, hint="", col=0):
 class App(tk.Tk):
     def __init__(self, args):
         super().__init__()
+        global UI
+        if args.tk_scaling:
+            self.tk.call("tk", "scaling", args.tk_scaling)
+        UI = max(1.0, self.winfo_fpixels("1i") / 96.0)      # 1.25 / 1.5 on scaled Windows displays
         self.args = args
         self.prefs = load_prefs()
         self.title(f"{APP_TITLE}   v{APP_VERSION}")
-        sw, sh = self.winfo_screenwidth(), self.winfo_screenheight()
-        w, h = min(1280, sw - 40), min(860, sh - 80)
-        geo = self.prefs.get("geometry")
-        self.geometry(geo if geo and not args.selftest else f"{w}x{h}+{max(0, (sw - w) // 2)}+{max(0, (sh - h) // 3)}")
-        self.minsize(min(1100, w), min(680, h))
-        if sh < 860 and sys.platform.startswith("win") and not args.selftest:
-            self.state("zoomed")
 
         self.st = rp.DeviceState()
         self.rxq: queue.Queue = queue.Queue()
@@ -357,12 +359,28 @@ class App(tk.Tk):
         self.refresh_ports()
         self.refresh_all_views()
 
+        self._initial_geometry()
         self.protocol("WM_DELETE_WINDOW", self.on_close)
         self.after(50, self._poll_rx)
         self.after(1000, self._watchdog)
         if args.port:
             self.port_var.set(args.port)
             self.after(300, self.connect)
+
+    def _initial_geometry(self):
+        """Size the window to what its contents need; maximise if the screen is smaller."""
+        self.update_idletasks()
+        sw, sh = self.winfo_screenwidth(), self.winfo_screenheight()
+        need_w, need_h = self.winfo_reqwidth() + 16, self.winfo_reqheight() + 8
+        w, h = min(need_w, sw - 20), min(need_h, sh - 70)
+        self.minsize(min(need_w, sw - 20, S(1000)), min(h, S(600)))
+        geo = self.prefs.get("geometry")
+        if geo and not self.args.selftest:
+            self.geometry(geo)
+        else:
+            self.geometry(f"{w}x{h}+{max(0, (sw - w) // 2)}+{max(0, (sh - h) // 3)}")
+        if (need_w > sw - 20 or need_h > sh - 70) and sys.platform.startswith("win"):
+            self.state("zoomed")
 
     # ------------------------------------------------------------------ style
     def _style(self):
@@ -1565,6 +1583,7 @@ def parse_args(argv):
     p.add_argument("--selftest", action="store_true", help="build the window, exercise every tab, then exit")
     p.add_argument("--selftest-out", default="selftest_ok.txt", help=argparse.SUPPRESS)
     p.add_argument("--selftest-hold", type=float, default=0.0, help=argparse.SUPPRESS)
+    p.add_argument("--tk-scaling", type=float, default=None, help=argparse.SUPPRESS)
     return p.parse_args(argv)
 
 
