@@ -396,6 +396,7 @@ class App(tk.Tk):
         s.configure("Accent.TButton", font=("Segoe UI", 9, "bold"))
         s.configure("Danger.TButton", foreground=C_ERR)
         s.configure("Small.TButton", padding=(4, 1))
+        s.configure("SmallDanger.TButton", padding=(4, 1), foreground=C_ERR)
         s.configure("TNotebook.Tab", padding=(14, 5), font=("Segoe UI", 9, "bold"))
         s.configure("Treeview", rowheight=22)
 
@@ -518,14 +519,16 @@ class App(tk.Tk):
         self.cal_health = ttk.Label(lf2, text="", foreground=C_MUTED, wraplength=640, justify=tk.LEFT)
         self.cal_health.grid(row=6, column=0, columnspan=6, sticky="w", pady=(8, 0))
 
-        bf = ttk.Frame(t)
-        bf.pack(fill=tk.X, pady=(8, 0))
-        ttk.Button(bf, text="Read from device", command=lambda: self.send("STATUS")).pack(side=tk.LEFT)
-        ttk.Button(bf, text="Restore default calibration", style="Danger.TButton",
+        # The two action buttons sit in the free space beside the short/open rows,
+        # so they never need extra height (fits 1366x768 laptop screens).
+        ttk.Button(lf2, text="Read from device", style="Small.TButton", command=lambda: self.send("STATUS")).grid(
+            row=4, column=5, sticky="we")
+        ttk.Button(lf2, text="Restore defaults", style="SmallDanger.TButton",
                    command=lambda: self.confirm_send(
                        "DEFAULTS ANGLE", "Restore the default rudder calibration?\n\nCENTRE 1.6500 V, MAX 2.0625 V, "
                                          "MIN 1.2375 V, wire-fault 0.100 / 3.200 V, alarm 48\u00b0.\n\n"
-                                         "The current calibration will be lost.")).pack(side=tk.LEFT, padx=8)
+                                         "The current calibration will be lost.")).grid(
+            row=5, column=5, sticky="we")
 
     # ---- Float sensor --------------------------------------------------------
     def _tab_float(self):
