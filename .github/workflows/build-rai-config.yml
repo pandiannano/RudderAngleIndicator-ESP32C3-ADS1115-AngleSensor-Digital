@@ -1,0 +1,86 @@
+# Builds tools/rai_config into a standalone Windows RAI-Config.exe.
+# - runs the protocol tests (Linux + Windows)
+# - builds the .exe with PyInstaller on Windows
+# - starts the .exe with --selftest (feeds real device output through every view)
+#   and takes a screenshot of the running window
+# - uploads everything as a build artifact, and on claude/* branches commits the
+#   .exe, the self-test result and the screenshot to tools/rai_config/dist/
+name: Build RAI Config (Windows)
+
+on:
+  push:
+    paths:
+      - "tools/rai_config/**"
+      - "!tools/rai_config/dist/**"
+      - "test/test_rai_protocol.py"
+      - "RudderAngleIndicator/console.cpp"
+      - "RudderAngleIndicator/app.cpp"
+      - ".github/workflows/build-rai-config.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: python -m pip install -r tools/rai_config/requirements.txt
+
+      - name: Protocol tests
+        run: python -m pytest -q test/test_rai_protocol.py
+
+      - name: Build RAI-Config.exe
+        working-directory: tools/rai_config
+        run: >
+          python -m PyInstaller --noconfirm --clean --onefile --windowed --name RAI-Config
+          --icon rai_icon.ico --add-data "rai_icon.ico;." --version-file version_info.txt rai_config.py
+
+      - name: Self-test the .exe and take a screenshot
+        working-directory: tools/rai_config
+        run: |
+          $out = Join-Path (Get-Location) "selftest.txt"
+          $p = Start-Process -FilePath "dist\RAI-Config.exe" -ArgumentList "--selftest","--selftest-out",$out,"--selftest-hold","12" -PassThru
+          Start-Sleep -Seconds 9
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+          $g = [System.Drawing.Graphics]::FromImage($bmp)
+          $g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
+          $bmp.Save((Join-Path (Get-Location) "screenshot_windows.png"), [System.Drawing.Imaging.ImageFormat]::Png)
+          if (-not $p.WaitForExit(60000)) { $p.Kill(); throw "RAI-Config.exe did not exit" }
+          Get-Content $out
+          if (-not (Select-String -Path $out -Pattern "RESULT: PASS" -Quiet)) { throw "self-test failed" }
+          $exe = Get-Item "dist\RAI-Config.exe"
+          "size: $($exe.Length) bytes" | Add-Content $out
+          "sha256: $((Get-FileHash $exe -Algorithm SHA256).Hash)" | Add-Content $out
+          "built: $(Get-Date -Format o) from $env:GITHUB_SHA" | Add-Content $out
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RAI-Config-windows
+          path: |
+            tools/rai_config/dist/RAI-Config.exe
+            tools/rai_config/selftest.txt
+            tools/rai_config/screenshot_windows.png
+
+      - name: Commit the .exe to the branch
+        if: startsWith(github.ref_name, 'claude/')
+        run: |
+          Copy-Item tools/rai_config/selftest.txt, tools/rai_config/screenshot_windows.png tools/rai_config/dist/
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f tools/rai_config/dist/RAI-Config.exe tools/rai_config/dist/selftest.txt tools/rai_config/dist/screenshot_windows.png
+          git commit -m "Build RAI-Config.exe (Windows) from $env:GITHUB_SHA [skip ci]"
+          git pull --rebase origin $env:GITHUB_REF_NAME
+          git push origin HEAD:$env:GITHUB_REF_NAME

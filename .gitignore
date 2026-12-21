@@ -1,0 +1,8 @@
+.pio/
+.vscode/
+build/
+test_logic
+__pycache__/
+.pytest_cache/
+tools/rai_config/build/
+tools/rai_config/*.spec

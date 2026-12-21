@@ -1,0 +1,8 @@
+RAI Config - Rudder Angle & Oil Level Indicator v2.0.0
+RESULT: PASS  (callback errors: 0)
+tabs: ['Rudder calibration', 'Float sensor (13 levels)', 'HMI meter & test', 'Alarms & buzzer', 'Device']
+ports: ['COM2  -  Communications Port (COM2)']
+parsed: fw=1.0.0 option=2 cal=(1.6512, 2.0633, 1.2371) levels[13]=0.8957 meter=(0.0, 2.0, 1, 45.0) buzzer=(1000, 2000) rudder=8.73 level=7 alarms=['LOW HYDRAULIC OIL LEVEL']
+size: 11651001 bytes
+sha256: 9CB3DBF722F20BF25E13AFA63F239B13FF1C664A5A1C9384882121B333F3ECD7
+built: 2026-12-21T15:15:14.5792280+00:00 from 02ca82aa612e8d794c2bd01880ca1557cdf05b8b
