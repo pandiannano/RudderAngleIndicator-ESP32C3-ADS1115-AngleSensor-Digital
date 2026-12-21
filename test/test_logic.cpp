@@ -72,6 +72,34 @@ int main() {
   EQ(pointerToVal(rudderToPointer(45, c)), 225);
   EQ(pointerToVal(rudderToPointer(-45, c)), 135);
 
+  // ---------------- pointer 2 (z1) - its own mapping ----------------
+  Pointer2Map p2{45.0f, 45.0f, 315.0f, 0.0f};
+  // Left side: -45 -> 45, 0 -> 360 (= 0)
+  NEAR(mapPointer2Left(-45, p2), 45, 1e-4);
+  NEAR(mapPointer2Left(-22.5f, p2), 22.5, 1e-4);
+  NEAR(mapPointer2Left(-1, p2), 1, 1e-4);
+  NEAR(std::fmod(mapPointer2Left(0, p2), 360.0f), 0, 1e-4);
+  // Right side: 0 -> 0, +45 -> 315
+  NEAR(mapPointer2Right(0, p2), 0, 1e-4);
+  NEAR(mapPointer2Right(1, p2), 359, 1e-4);
+  NEAR(mapPointer2Right(22.5f, p2), 337.5, 1e-4);
+  NEAR(mapPointer2Right(45, p2), 315, 1e-4);
+  // Dispatcher + integer value sent to the HMI
+  EQ(pointerToVal(rudderToPointer2(-45, p2)), 45);
+  EQ(pointerToVal(rudderToPointer2(-10, p2)), 10);
+  EQ(pointerToVal(rudderToPointer2(0, p2)), 0);
+  EQ(pointerToVal(rudderToPointer2(10, p2)), 350);
+  EQ(pointerToVal(rudderToPointer2(45, p2)), 315);
+  EQ(pointerToVal(rudderToPointer2(60, p2)), 315);     // clamped
+  EQ(pointerToVal(rudderToPointer2(-60, p2)), 45);
+  // End-to-end: sensor 135/180/225 deg -> pointer 2 = 45/0/315
+  EQ(pointerToVal(rudderToPointer2(voltsToRudder(vMin, vC, vMax, vMin, 45), p2)), 45);
+  EQ(pointerToVal(rudderToPointer2(voltsToRudder(vC, vC, vMax, vMin, 45), p2)), 0);
+  EQ(pointerToVal(rudderToPointer2(voltsToRudder(vMax, vC, vMax, vMin, 45), p2)), 315);
+  // Pointer 1 unchanged by the pointer 2 work
+  EQ(pointerToVal(rudderToPointer(-45, m)), 270);
+  EQ(pointerToVal(rudderToPointer(45, m)), 90);
+
   // ---------------- float sensor ----------------
   float table[13];
   for (int n = 1; n <= 13; n++) table[n - 1] = floatOhmsToVolts(defaultLevelOhms(n, 13, 190, true), VDD, 510);

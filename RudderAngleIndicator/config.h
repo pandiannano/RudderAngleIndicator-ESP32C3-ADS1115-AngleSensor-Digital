@@ -123,9 +123,17 @@
 #define DEFAULT_METER_DIR       1        // +1 normal, -1 reversed
 #define DEFAULT_METER_LIMIT     45.0f    // displayed rudder angle is clamped to +/-LIMIT
 
-// Pointer 2 (z1, boat graphic) uses exactly the same mapping as pointer 1.
-// Set to 0 only if z1 ever needs its own mapping (see hmi_pointer2_value()).
-#define POINTER2_SAME_AS_POINTER1  1
+// Pointer 2 (z1, rudder on the boat graphic) has its OWN mapping:
+//  Left side  (negative rudder):  -45 deg ->  45 ,  0 deg -> 360 (= 0)
+//  Right side (positive rudder):    0 deg ->   0 , +45 deg -> 315
+//  i.e. it turns opposite to pointer 1, 1 pointer degree per rudder degree,
+//  taking the short way across 0/360 (-1 deg -> 1, +1 deg -> 359).
+// Set POINTER2_SAME_AS_POINTER1 to 1 to make z1 copy z0 again.
+#define POINTER2_SAME_AS_POINTER1  0
+#define P2_RUDDER_SPAN_DEG   45.0f   // rudder angle of the end points below
+#define P2_LEFT_END_OUT      45.0f   // pointer 2 value at -45 deg
+#define P2_RIGHT_END_OUT    315.0f   // pointer 2 value at +45 deg
+#define P2_ZERO_OUT           0.0f   // pointer 2 value at 0 deg (0 = 360)
 
 // -----------------------------------------------------------------------------
 //  7. HYDRAULIC OIL FLOAT SENSOR  (0..190 ohm, 13 levels)

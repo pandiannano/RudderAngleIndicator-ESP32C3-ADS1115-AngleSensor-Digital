@@ -81,6 +81,52 @@ inline float rudderToPointer(float rudder, const PointerMap& m) {
   return (rudder < 0.0f) ? mapPointerLeft(rudder, m) : mapPointerRight(rudder, m);
 }
 
+// -----------------------------------------------------------------------------
+//  Rudder angle -> HMI pointer 2 (z1, boat graphic). Separate from pointer 1.
+//    LEFT  side:  -45 -> 45 ,  0 -> 360 (= 0)
+//    RIGHT side:    0 ->  0 , +45 -> 315
+//  The pointer takes the short way across 0/360: -1 deg -> 1, +1 deg -> 359.
+// -----------------------------------------------------------------------------
+struct Pointer2Map {
+  float span;       // rudder degrees at the end points (45)
+  float leftEnd;    // pointer value at -span (45)
+  float rightEnd;   // pointer value at +span (315)
+  float zero;       // pointer value at 0 (0 = 360)
+};
+
+// Signed angular difference b - a, in -180..+180 (short way round the dial)
+inline float shortDelta(float a, float b) {
+  float d = b - a;
+  while (d > 180.0f)  d -= 360.0f;
+  while (d < -180.0f) d += 360.0f;
+  return d;
+}
+
+// Pointer 2 mapping function 1: left side, input -span..0
+inline float mapPointer2Left(float rudder, const Pointer2Map& m) {
+  rudder = clampf(rudder, -m.span, 0.0f);
+  const float t = (rudder + m.span) / m.span;                 // 0 at -span, 1 at 0
+  float p = m.leftEnd + t * shortDelta(m.leftEnd, m.zero);
+  while (p < 0.0f)    p += 360.0f;
+  while (p >= 360.0f) p -= 360.0f;
+  return p;
+}
+
+// Pointer 2 mapping function 2: right side, input 0..+span
+inline float mapPointer2Right(float rudder, const Pointer2Map& m) {
+  rudder = clampf(rudder, 0.0f, m.span);
+  const float t = rudder / m.span;                            // 0 at 0, 1 at +span
+  float p = m.zero + t * shortDelta(m.zero, m.rightEnd);
+  while (p < 0.0f)    p += 360.0f;
+  while (p >= 360.0f) p -= 360.0f;
+  return p;
+}
+
+// Dispatcher for pointer 2
+inline float rudderToPointer2(float rudder, const Pointer2Map& m) {
+  return (rudder < 0.0f) ? mapPointer2Left(rudder, m) : mapPointer2Right(rudder, m);
+}
+
 // Integer value for the TJC pointer ".val" (0..360)
 inline int pointerToVal(float p) {
   int v = (int)lroundf(p);

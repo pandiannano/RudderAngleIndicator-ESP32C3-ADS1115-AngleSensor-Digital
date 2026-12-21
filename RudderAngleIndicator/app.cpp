@@ -284,7 +284,10 @@ static void updateDisplay(uint32_t now) {
 #if POINTER2_SAME_AS_POINTER1
   g_app.z1 = g_app.z0;                       // pointer 2 = identical mapping
 #else
-  g_app.z1 = rai::pointerToVal(rai::rudderToPointer(deg, pm));   // customise here
+  {
+    static const rai::Pointer2Map p2 = {P2_RUDDER_SPAN_DEG, P2_LEFT_END_OUT, P2_RIGHT_END_OUT, P2_ZERO_OUT};
+    g_app.z1 = rai::pointerToVal(rai::rudderToPointer2(deg, p2));   // pointer 2: own mapping
+  }
 #endif
   g_app.n0 = (int)lroundf(deg);
   g_hmi.setRudder(g_app.z0, g_app.z1, g_app.n0);

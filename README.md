@@ -77,7 +77,7 @@ An open float wire pulls AIN1 to 3.3 V, which saturates the ADC at 2.048 V → *
 | Control | Type | Driven with | Range |
 |---|---|---|---|
 | `z0` | pointer | `z0.val=<0..360>` | rudder meter |
-| `z1` | pointer | `z1.val=<0..360>` | rudder on the boat graphic (same mapping as z0) |
+| `z1` | pointer | `z1.val=<0..360>` | rudder on the boat graphic (own mapping, see §5) |
 | `n0` | number | `n0.val=<-45..45>` | rudder angle in degrees |
 | `n1` | number | `n1.val=<0..100>` | oil level % (set `N1_SHOWS_PERCENT 0` for level 1..13) |
 | `j0` | progress bar | `j0.val=<0..100>` | oil tank level % |
@@ -113,10 +113,19 @@ The rudder angle is then mapped to the pointer value with two functions
 |---|---|---|---|
 | −45° → **270** | 0° → **360** | 0° → **0** | +45° → **90** |
 
-Pointer 2 (`z1`) uses exactly the same mapping. End to end: sensor 135° → z0 = 270, sensor 180° →
-z0 = 0, sensor 225° → z0 = 90. The mapping comes from four parameters, all changeable at run time:
-`METER CENTRE 0`, `METER SCALE 2.0` (pointer degrees per rudder degree), `METER DIR 1`,
-`METER LIMIT 45`.
+End to end: sensor 135° → z0 = 270, sensor 180° → z0 = 0, sensor 225° → z0 = 90. The mapping
+comes from four parameters, all changeable at run time: `METER CENTRE 0`, `METER SCALE 2.0`
+(pointer degrees per rudder degree), `METER DIR 1`, `METER LIMIT 45`.
+
+**Pointer 2 (`z1`, boat graphic) has its own mapping** (`mapPointer2Left()` / `mapPointer2Right()`):
+
+| Left side (negative) | | Right side (positive) | |
+|---|---|---|---|
+| −45° → **45** | 0° → **360** (= 0) | 0° → **0** | +45° → **315** |
+
+It turns opposite to pointer 1, 1° per rudder degree, taking the short way across 0/360
+(−1° → 1, +1° → 359). End to end: sensor 135° → z1 = 45, 180° → z1 = 0, 225° → z1 = 315.
+The end points are `P2_*` in `config.h` (build-time).
 
 ## 6. Start-up synchronisation with the HMI
 
