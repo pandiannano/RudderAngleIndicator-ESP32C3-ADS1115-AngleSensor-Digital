@@ -3,6 +3,6 @@ RESULT: PASS  (callback errors: 0)
 tabs: ['Rudder calibration', 'Float sensor (13 levels)', 'HMI meter & test', 'Alarms & buzzer', 'Device']
 ports: ['COM2  -  Communications Port (COM2)']
 parsed: fw=1.0.0 option=2 cal=(1.6512, 2.0633, 1.2371) levels[13]=0.8957 meter=(0.0, 2.0, 1, 45.0) buzzer=(1000, 2000) rudder=8.73 level=7 alarms=['LOW HYDRAULIC OIL LEVEL']
-size: 11648860 bytes
-sha256: 35856616970F09C4BB41FA94AEDF63A32D66B941A8CEBB400B5B8F9F26A50584
-built: 2026-12-20T16:42:00.3129435+00:00 from c71e73d0184bb047c6ceb15afed24e4fd61b0aa3
+size: 11648868 bytes
+sha256: F8F0977DAEB5D2BB50249AD3FDCF568A4A463CCF1FA6DC4F4803FA1284BACD0A
+built: 2026-12-21T12:42:16.7792872+00:00 from 3a1d78b3a1723d825f6f9f8d167fb8aed0031626
