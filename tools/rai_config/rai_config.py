@@ -630,43 +630,67 @@ class App(tk.Tk):
         top = ttk.Frame(t)
         top.pack(fill=tk.X)
 
-        lf = ttk.LabelFrame(top, text=" Pointer mapping  (z0 meter + z1 boat graphic) ", padding=10)
+        # ---- Pointer 1 (z0 meter)
+        lf = ttk.LabelFrame(top, text=" Pointer 1  -  z0 meter ", padding=8)
         lf.pack(side=tk.LEFT, fill=tk.Y, anchor="n")
-        self.m_centre, _ = labeled_entry(lf, 0, "Pointer value at rudder 0", 8, "(default 0 = 360)")
-        ttk.Button(lf, text="Write", style="Small.TButton", width=7,
+        self.m_centre, _ = labeled_entry(lf, 0, "Value at rudder 0", 6)
+        ttk.Button(lf, text="Write", style="Small.TButton", width=6,
                    command=lambda: self.write_meter("CENTRE", self.m_centre)).grid(row=0, column=2)
-        self.m_scale, _ = labeled_entry(lf, 1, "Pointer degrees per rudder degree", 8, "(default 2.0)")
-        ttk.Button(lf, text="Write", style="Small.TButton", width=7,
+        self.m_scale, _ = labeled_entry(lf, 1, "Pointer \u00b0 per rudder \u00b0", 6)
+        ttk.Button(lf, text="Write", style="Small.TButton", width=6,
                    command=lambda: self.write_meter("SCALE", self.m_scale)).grid(row=1, column=2)
-        self.m_limit, _ = labeled_entry(lf, 2, "Limit displayed rudder angle to \u00b1", 8, "deg  (default 45)")
-        ttk.Button(lf, text="Write", style="Small.TButton", width=7,
+        self.m_limit, _ = labeled_entry(lf, 2, "Limit rudder angle \u00b1", 6)
+        ttk.Button(lf, text="Write", style="Small.TButton", width=6,
                    command=lambda: self.write_meter("LIMIT", self.m_limit)).grid(row=2, column=2)
-        ttk.Label(lf, text="Pointer direction").grid(row=3, column=0, sticky="w", pady=3)
+        ttk.Label(lf, text="Direction").grid(row=3, column=0, sticky="w", pady=3)
         df = ttk.Frame(lf)
-        df.grid(row=3, column=1, sticky="w", padx=6)
+        df.grid(row=3, column=1, columnspan=1, sticky="w", padx=6)
         self.m_dir = tk.StringVar(value="1")
-        ttk.Radiobutton(df, text="Normal", value="1", variable=self.m_dir, command=self.update_preview).pack(side=tk.LEFT)
+        ttk.Radiobutton(df, text="Normal", value="1", variable=self.m_dir, command=self.update_preview).pack(anchor="w")
         ttk.Radiobutton(df, text="Reversed", value="-1", variable=self.m_dir,
-                        command=self.update_preview).pack(side=tk.LEFT, padx=6)
-        ttk.Button(lf, text="Write", style="Small.TButton", width=7,
+                        command=self.update_preview).pack(anchor="w")
+        ttk.Button(lf, text="Write", style="Small.TButton", width=6,
                    command=lambda: self.send(f"METER DIR {self.m_dir.get()}")).grid(row=3, column=2)
+        ttk.Label(lf, text="Defaults: 0, 2.0, 45, Normal", foreground=C_MUTED).grid(
+            row=4, column=0, columnspan=4, sticky="w", pady=(2, 0))
         bf = ttk.Frame(lf)
-        bf.grid(row=4, column=0, columnspan=4, sticky="w", pady=(8, 0))
+        bf.grid(row=5, column=0, columnspan=4, sticky="w", pady=(6, 0))
         ttk.Button(bf, text="Show mapping", command=lambda: self.send("METER")).pack(side=tk.LEFT)
-        ttk.Button(bf, text="Restore default mapping", style="Danger.TButton",
-                   command=lambda: self.confirm_send("DEFAULTS METER", "Restore the default pointer mapping?\n\n"
+        ttk.Button(bf, text="Restore defaults", style="Danger.TButton",
+                   command=lambda: self.confirm_send("DEFAULTS METER", "Restore the default pointer 1 (z0) mapping?\n\n"
                                                      "Centre 0, scale 2.0, normal direction, limit 45\u00b0.")
-                   ).pack(side=tk.LEFT, padx=8)
+                   ).pack(side=tk.LEFT, padx=6)
         for v in (self.m_centre, self.m_scale, self.m_limit):
             v.trace_add("write", lambda *a: self.update_preview())
 
-        pv = ttk.LabelFrame(top, text=" Mapping preview  (values sent to the HMI) ", padding=10)
-        pv.pack(side=tk.LEFT, fill=tk.BOTH, expand=True, padx=(10, 0), anchor="n")
-        self.preview = ttk.Treeview(pv, columns=("rudder", "pointer"), show="headings", height=7)
-        self.preview.heading("rudder", text="Rudder angle")
-        self.preview.heading("pointer", text="Pointer value (z0, z1)")
-        self.preview.column("rudder", width=90, minwidth=60, anchor="center")
-        self.preview.column("pointer", width=130, minwidth=80, anchor="center")
+        # ---- Pointer 2 (z1 boat graphic) - configured independently
+        lf2 = ttk.LabelFrame(top, text=" Pointer 2  -  z1 boat graphic ", padding=8)
+        lf2.pack(side=tk.LEFT, fill=tk.Y, anchor="n", padx=(8, 0))
+        self.m2 = {}
+        for row, (key, text) in enumerate((("LEFT", "Value at \u221245\u00b0"), ("ZERO", "Value at 0\u00b0"),
+                                           ("RIGHT", "Value at +45\u00b0"))):
+            var, _ = labeled_entry(lf2, row, text, 6)
+            ttk.Button(lf2, text="Write", style="Small.TButton", width=6,
+                       command=lambda k=key, v=var: self.try_cmd(rp.cmd_meter2, k, v.get())).grid(row=row, column=2)
+            var.trace_add("write", lambda *a: self.update_preview())
+            self.m2[key] = var
+        ttk.Label(lf2, text="Defaults: 45, 0, 315\nTurns the short way across 0/360.", foreground=C_MUTED,
+                  justify=tk.LEFT).grid(row=3, column=0, columnspan=4, sticky="w", pady=3)
+        bf2 = ttk.Frame(lf2)
+        bf2.grid(row=4, column=0, columnspan=4, sticky="w", pady=(6, 0))
+        ttk.Button(bf2, text="Show mapping", command=lambda: self.send("METER2")).pack(side=tk.LEFT)
+        ttk.Button(bf2, text="Restore defaults", style="Danger.TButton",
+                   command=lambda: self.confirm_send("DEFAULTS METER2", "Restore the default pointer 2 (z1) mapping?"
+                                                     "\n\n\u221245\u00b0 \u2192 45,  0\u00b0 \u2192 0,  "
+                                                     "+45\u00b0 \u2192 315.")).pack(side=tk.LEFT, padx=6)
+
+        # ---- Preview of both pointers
+        pv = ttk.LabelFrame(top, text=" Mapping preview ", padding=8)
+        pv.pack(side=tk.LEFT, fill=tk.BOTH, expand=True, padx=(8, 0), anchor="n")
+        self.preview = ttk.Treeview(pv, columns=("rudder", "z0", "z1"), show="headings", height=7)
+        for col, txt, w in (("rudder", "Rudder", 58), ("z0", "z0", 46), ("z1", "z1", 46)):
+            self.preview.heading(col, text=txt)
+            self.preview.column(col, width=w, minwidth=40, anchor="center")
         self.preview.pack(fill=tk.BOTH, expand=True)
 
         tf = ttk.LabelFrame(t, text=" Display test  (stops rudder tracking until AUTO) ", padding=10)
@@ -1416,6 +1440,10 @@ class App(tk.Tk):
             self.m_dir.set(str(st.meter_dir))
             lim = st.meter_limit
             self.test_scale.configure(from_=-lim, to=lim)
+        if st.p2_left is not None:
+            self.m2["LEFT"].set(f"{st.p2_left:g}")
+            self.m2["ZERO"].set(f"{st.p2_zero:g}")
+            self.m2["RIGHT"].set(f"{st.p2_right:g}")
         self.update_preview()
         if st.buz_on is not None:
             self.buz_on.set(str(st.buz_on))
@@ -1506,10 +1534,15 @@ class App(tk.Tk):
             d = int(self.m_dir.get())
         except ValueError:
             c, s, lim, d = 0.0, 2.0, 45.0, 1
+        try:
+            l2, z2, r2 = (float(self.m2[k].get().replace(",", ".")) for k in ("LEFT", "ZERO", "RIGHT"))
+        except (ValueError, AttributeError):
+            l2, z2, r2 = rp.P2_DEFAULTS["p2_left"], rp.P2_DEFAULTS["p2_zero"], rp.P2_DEFAULTS["p2_right"]
         self.preview.delete(*self.preview.get_children())
         for r in (-lim, -lim * 2 / 3, -lim / 3, 0, lim / 3, lim * 2 / 3, lim):
             self.preview.insert("", tk.END, values=(f"{r:+.0f}\u00b0" if r else "0\u00b0",
-                                                    rp.pointer_value(r, c, s, d, lim)))
+                                                    rp.pointer_value(r, c, s, d, lim),
+                                                    rp.pointer2_value(r, l2, z2, r2, lim)))
 
     # ================================================================== helpers
     def log(self, text, tag=None):

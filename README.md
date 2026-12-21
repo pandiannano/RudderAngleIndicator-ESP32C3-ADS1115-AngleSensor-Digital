@@ -125,7 +125,8 @@ comes from four parameters, all changeable at run time: `METER CENTRE 0`, `METER
 
 It turns opposite to pointer 1, 1° per rudder degree, taking the short way across 0/360
 (−1° → 1, +1° → 359). End to end: sensor 135° → z1 = 45, 180° → z1 = 0, 225° → z1 = 315.
-The end points are `P2_*` in `config.h` (build-time).
+The defaults are `P2_*` in `config.h`. They can be changed at run time with `METER2 LEFT|ZERO|RIGHT`
+(or in RAI Config: *HMI meter & test → Pointer 2*), and are stored in flash under their own key.
 
 ## 6. Start-up synchronisation with the HMI
 
@@ -226,6 +227,11 @@ METER / GUI  (HMI pointers z0 + z1)
   METER DIR <1|-1>          reverse pointer direction
   METER LIMIT <deg>         clamp displayed rudder angle (default 45)
   DEFAULTS METER            restore default pointer mapping
+  METER2                    show the pointer 2 (z1, boat graphic) mapping
+  METER2 LEFT <val>         z1 value at -45 deg (default 45)
+  METER2 ZERO <val>         z1 value at 0 deg (default 0 = 360)
+  METER2 RIGHT <val>        z1 value at +45 deg (default 315)
+  DEFAULTS METER2           restore default pointer 2 mapping
   HOME                      re-synchronise the HMI (re-send everything)
   TEST GUI <deg>            show a fixed rudder angle -45..+45 (manual test)
   SWEEP                     continuous full-scale sweep test

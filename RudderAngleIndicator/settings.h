@@ -44,6 +44,17 @@ struct Settings {
 
 extern Settings g_set;
 
+// Pointer 2 (z1) mapping - stored under its own NVS key so that adding it did
+// not change the main Settings blob (existing calibrations stay valid).
+struct Pointer2Settings {
+  float left;    // pointer 2 value at -P2_RUDDER_SPAN_DEG
+  float zero;    // pointer 2 value at 0
+  float right;   // pointer 2 value at +P2_RUDDER_SPAN_DEG
+};
+extern Pointer2Settings g_p2;
+void settingsDefaultsPointer2();
+rai::Pointer2Map settingsPointer2Map();
+
 void settingsDefaultsAngle();
 void settingsDefaultsMeter();
 void settingsDefaultsLevel();

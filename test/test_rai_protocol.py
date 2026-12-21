@@ -23,6 +23,7 @@ FW = {
     "cal": ("console.cpp", "  Rudder cal: CENTRE %.4f V | MAX(+%.0f) %.4f V | MIN(-%.0f) %.4f V\n"),
     "ang_wire": ("console.cpp", "  Rudder wire fault: SHORT < %.3f V, OPEN > %.3f V   over-limit alarm > %.1f deg\n"),
     "meter": ("console.cpp", "  Meter: centre %.1f  scale %.2f  dir %+d  limit %.1f deg\n"),
+    "meter2": ("console.cpp", "  Meter2: left %.1f  zero %.1f  right %.1f  span %.0f deg\n"),
     "level_row": ("console.cpp", "  %3d   %.4f  %7.1f   %3d %%%s\n"),
     "float_wire": ("console.cpp", "  Wire fault: SHORT < %.3f V, OPEN > %.3f V   low-level alarm at level <= %u%s\n"),
     "firmware": ("console.cpp", "Firmware %s   %s\n"),
@@ -232,6 +233,19 @@ def test_pointer_preview_matches_firmware_mapping():
     assert (p(-45), p(-1), p(0), p(1), p(45)) == (270, 358, 0, 2, 90)
     assert (p(45, d=-1), p(-45, d=-1)) == (270, 90)
     assert (p(0, c=180, s=1), p(45, c=180, s=1), p(-45, c=180, s=1)) == (180, 225, 135)
+
+
+def test_pointer2_parse_command_and_preview():
+    st = rp.DeviceState()
+    assert feed(st, fw("meter2", 45.0, 0.0, 315.0, 45.0)) == {"settings"}
+    assert (st.p2_left, st.p2_zero, st.p2_right) == (45.0, 0.0, 315.0)
+    assert rp.cmd_meter2("LEFT", "45") == "METER2 LEFT 45.0"
+    assert rp.cmd_meter2("RIGHT", "315,5") == "METER2 RIGHT 315.5"
+    with pytest.raises(ValueError):
+        rp.cmd_meter2("ZERO", "400")
+    p = lambda r, lim=45.0: rp.pointer2_value(r, 45, 0, 315, lim)
+    assert (p(-45), p(-20), p(-1), p(0), p(1), p(20), p(45)) == (45, 20, 1, 0, 359, 340, 315)
+    assert (p(60), p(-60), p(40, lim=30)) == (315, 45, 330)
 
 
 def test_default_levels():

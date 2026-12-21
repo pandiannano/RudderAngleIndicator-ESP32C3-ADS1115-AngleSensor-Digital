@@ -7,12 +7,21 @@
 #include <string.h>
 
 Settings g_set;
+Pointer2Settings g_p2;
 
 namespace {
 constexpr uint32_t SETTINGS_MAGIC   = 0x52414931;   // "RAI1"
 constexpr uint16_t SETTINGS_VERSION = 1;
 const char* NVS_NAMESPACE = "rai";
 const char* NVS_KEY       = "cfg";
+const char* NVS_KEY_P2    = "p2";
+constexpr uint32_t P2_MAGIC = 0x52414932;   // "RAI2"
+
+struct P2Blob {
+  uint32_t magic;
+  Pointer2Settings p2;
+  uint32_t crc;
+};
 
 uint32_t crc32(const uint8_t* d, size_t n) {
   uint32_t c = 0xFFFFFFFF;
@@ -55,7 +64,14 @@ void settingsDefaultsLevel() {
   g_set.lowLevelAlarm = DEFAULT_LOW_LEVEL_ALARM;
 }
 
+void settingsDefaultsPointer2() {
+  g_p2.left  = P2_LEFT_END_OUT;
+  g_p2.zero  = P2_ZERO_OUT;
+  g_p2.right = P2_RIGHT_END_OUT;
+}
+
 void settingsDefaultsAll() {
+  settingsDefaultsPointer2();
   memset(&g_set, 0, sizeof(g_set));
   g_set.magic   = SETTINGS_MAGIC;
   g_set.version = SETTINGS_VERSION;
@@ -84,6 +100,18 @@ bool settingsLoad() {
     p.end();
   }
   if (!ok) settingsDefaultsAll();
+
+  // Pointer 2 mapping (separate key; missing -> build-time defaults)
+  P2Blob b;
+  bool okP2 = false;
+  if (p.begin(NVS_NAMESPACE, true)) {
+    okP2 = p.getBytesLength(NVS_KEY_P2) == sizeof(b) && p.getBytes(NVS_KEY_P2, &b, sizeof(b)) == sizeof(b) &&
+           b.magic == P2_MAGIC &&
+           b.crc == crc32(reinterpret_cast<const uint8_t*>(&b), offsetof(P2Blob, crc));
+    p.end();
+  }
+  if (okP2) g_p2 = b.p2;
+  else settingsDefaultsPointer2();
   return ok;
 }
 
@@ -94,8 +122,23 @@ bool settingsSave() {
   Preferences p;
   if (!p.begin(NVS_NAMESPACE, false)) return false;
   const size_t n = p.putBytes(NVS_KEY, &g_set, sizeof(Settings));
+  P2Blob b;
+  memset(&b, 0, sizeof(b));
+  b.magic = P2_MAGIC;
+  b.p2 = g_p2;
+  b.crc = crc32(reinterpret_cast<const uint8_t*>(&b), offsetof(P2Blob, crc));
+  const size_t n2 = p.putBytes(NVS_KEY_P2, &b, sizeof(b));
   p.end();
-  return n == sizeof(Settings);
+  return n == sizeof(Settings) && n2 == sizeof(b);
+}
+
+rai::Pointer2Map settingsPointer2Map() {
+  rai::Pointer2Map m;
+  m.span     = P2_RUDDER_SPAN_DEG;
+  m.leftEnd  = g_p2.left;
+  m.rightEnd = g_p2.right;
+  m.zero     = g_p2.zero;
+  return m;
 }
 
 rai::PointerMap settingsPointerMap() {

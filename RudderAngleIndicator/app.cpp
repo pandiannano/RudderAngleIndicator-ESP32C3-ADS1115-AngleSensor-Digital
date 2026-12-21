@@ -285,7 +285,7 @@ static void updateDisplay(uint32_t now) {
   g_app.z1 = g_app.z0;                       // pointer 2 = identical mapping
 #else
   {
-    static const rai::Pointer2Map p2 = {P2_RUDDER_SPAN_DEG, P2_LEFT_END_OUT, P2_RIGHT_END_OUT, P2_ZERO_OUT};
+    const rai::Pointer2Map p2 = settingsPointer2Map();                // runtime (METER2 commands)
     g_app.z1 = rai::pointerToVal(rai::rudderToPointer2(deg, p2));   // pointer 2: own mapping
   }
 #endif

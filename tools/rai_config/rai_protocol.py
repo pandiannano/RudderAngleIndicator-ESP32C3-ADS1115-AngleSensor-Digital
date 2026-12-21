@@ -73,6 +73,33 @@ def pointer_value(rudder: float, centre: float, scale: float, direction: int, li
     return max(0, min(360, round(p)))
 
 
+P2_SPAN = 45.0
+P2_DEFAULTS = {"p2_left": 45.0, "p2_zero": 0.0, "p2_right": 315.0}
+
+
+def pointer2_value(rudder: float, left: float, zero: float, right: float, limit: float = 45.0,
+                   span: float = P2_SPAN) -> int:
+    """Pointer 2 (z1) value - same maths as rai_logic.h rudderToPointer2 (short way across 0/360)."""
+    def short(a, b):
+        d = b - a
+        while d > 180.0:
+            d -= 360.0
+        while d < -180.0:
+            d += 360.0
+        return d
+    rudder = max(-limit, min(limit, rudder))          # displayed angle is clamped by METER LIMIT
+    rudder = max(-span, min(span, rudder))
+    if rudder < 0:
+        p = left + (rudder + span) / span * short(left, zero)
+    else:
+        p = zero + rudder / span * short(zero, right)
+    while p < 0:
+        p += 360.0
+    while p >= 360.0:
+        p -= 360.0
+    return max(0, min(360, round(p)))
+
+
 # ---------------------------------------------------------------------------
 #  Device state
 # ---------------------------------------------------------------------------
@@ -116,6 +143,9 @@ class DeviceState:
     meter_scale: Optional[float] = None
     meter_dir: Optional[int] = None
     meter_limit: Optional[float] = None
+    p2_left: Optional[float] = None         # pointer 2 (z1) value at -45
+    p2_zero: Optional[float] = None         # pointer 2 value at 0
+    p2_right: Optional[float] = None        # pointer 2 value at +45
     levels: list = field(default_factory=lambda: [None] * NUM_LEVELS)
     levels_warning: bool = False
     float_short: Optional[float] = None
@@ -160,6 +190,7 @@ RE = {
                            r" V\s+over-limit alarm > " + F + r" deg"),
     "cal_warn": re.compile(r"^WARNING: MAX and MIN are on the same side"),
     "meter": re.compile(r"^Meter: centre " + F + r"\s+scale " + F + r"\s+dir ([+-]?\d+)\s+limit " + F),
+    "meter2": re.compile(r"^Meter2: left " + F + r"\s+zero " + F + r"\s+right " + F),
     "float": re.compile(r"^Float " + F + r" V \(~" + F + r" ohm\)\s+level (\d+)/(\d+)\s+(\d+) %(\s+WIRE FAULT)?"),
     "level_row": re.compile(r"^(\d{1,2})\s+" + F + r"\s+" + F + r"\s+(\d+) %(\s+<== now)?$"),
     "float_wire": re.compile(r"^Wire fault: SHORT < " + F + r" V, OPEN > " + F +
@@ -272,6 +303,10 @@ def parse_line(line: str, st: DeviceState) -> set:
     if m:
         st.meter_centre, st.meter_scale = _f(m.group(1)), _f(m.group(2))
         st.meter_dir, st.meter_limit = (1 if int(m.group(3)) >= 0 else -1), _f(m.group(4))
+        return {"settings"}
+    m = RE["meter2"].match(s)
+    if m:
+        st.p2_left, st.p2_zero, st.p2_right = _f(m.group(1)), _f(m.group(2)), _f(m.group(3))
         return {"settings"}
     m = RE["float"].match(s)
     if m:
@@ -429,6 +464,13 @@ def cmd_meter(which: str, text: str) -> str:
            "LIMIT": ("meter_limit", "the rudder limit", "{:.0f}")}[which]
     v = parse_number(text, key[1], *LIMITS[key[0]])
     return f"METER {which} " + key[2].format(v)
+
+
+def cmd_meter2(which: str, text: str) -> str:
+    what = {"LEFT": "the z1 value at -45\u00b0", "ZERO": "the z1 value at 0\u00b0",
+            "RIGHT": "the z1 value at +45\u00b0"}[which]
+    v = parse_number(text, what, 0.0, 360.0)
+    return f"METER2 {which} {v:.1f}"
 
 
 def cmd_buzzer(on_text: str, off_text: str) -> str:

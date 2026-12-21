@@ -70,6 +70,14 @@ void printPointerMap() {
                 rai::wrap360(rai::rightZeroOut(m)), m.limit, rai::wrap360(rai::rightMaxOut(m)));
 }
 
+void printPointer2Map() {
+  const rai::Pointer2Map m = settingsPointer2Map();
+  Serial.printf("  Meter2: left %.1f  zero %.1f  right %.1f  span %.0f deg\n", m.leftEnd, m.zero, m.rightEnd, m.span);
+  Serial.printf("  Pointer 2 (z1): %+.0f deg -> %d ,  0 deg -> %d ,  %+.0f deg -> %d\n", -m.span,
+                rai::pointerToVal(rai::rudderToPointer2(-m.span, m)), rai::pointerToVal(rai::rudderToPointer2(0, m)),
+                m.span, rai::pointerToVal(rai::rudderToPointer2(m.span, m)));
+}
+
 void printAngleCal() {
   Serial.printf("  Rudder cal: CENTRE %.4f V | MAX(+%.0f) %.4f V | MIN(-%.0f) %.4f V\n",
                 g_set.angCentreV, CAL_RUDDER_DEG, g_set.angMaxV, CAL_RUDDER_DEG, g_set.angMinV);
@@ -151,6 +159,7 @@ void printStatus() {
   Serial.printf("  HMI  z0=%d  z1=%d  n0=%d\n", g_app.z0, g_app.z1, g_app.n0);
   printAngleCal();
   printPointerMap();
+  printPointer2Map();
 #if FEATURE_OIL_LEVEL
   const ChannelData& f = g_app.ch[CH_FLOAT];
   Serial.println(F("HYDRAULIC OIL"));
@@ -200,6 +209,11 @@ void printHelp() {
       "  METER DIR <1|-1>          reverse pointer direction\n"
       "  METER LIMIT <deg>         clamp displayed rudder angle (default 45)\n"
       "  DEFAULTS METER            restore default pointer mapping\n"
+      "  METER2                    show the pointer 2 (z1, boat graphic) mapping\n"
+      "  METER2 LEFT <val>         z1 value at -45 deg (default 45)\n"
+      "  METER2 ZERO <val>         z1 value at 0 deg (default 0 = 360)\n"
+      "  METER2 RIGHT <val>        z1 value at +45 deg (default 315)\n"
+      "  DEFAULTS METER2           restore default pointer 2 mapping\n"
       "  HOME                      re-synchronise the HMI (re-send everything)\n"
       "  TEST GUI <deg>            show a fixed rudder angle -45..+45 (manual test)\n"
       "  SWEEP                     continuous full-scale sweep test\n"
@@ -373,8 +387,9 @@ void handle(char* line) {
     if (is(1, "ANGLE"))      { settingsDefaultsAngle(); printAngleCal(); }
     else if (is(1, "LEVEL") || is(1, "LEVELS")) { settingsDefaultsLevel(); printLevels(); }
     else if (is(1, "METER")) { settingsDefaultsMeter(); printPointerMap(); }
+    else if (is(1, "METER2")) { settingsDefaultsPointer2(); printPointer2Map(); }
     else if (is(1, "ALL"))   { settingsDefaultsAll(); Serial.println(F("All settings reset to factory defaults.")); }
-    else { err(F("usage: DEFAULTS ANGLE|LEVEL|METER|ALL")); return; }
+    else { err(F("usage: DEFAULTS ANGLE|LEVEL|METER|METER2|ALL")); return; }
     saveAndReport();
     appPushNow();
   }
@@ -397,6 +412,16 @@ void handle(char* line) {
       g_set.meterLimit = f;
     } else { err(F("usage: METER CENTRE|SCALE|DIR|LIMIT <value>")); return; }
     printPointerMap();
+    saveAndReport();
+    appPushNow();
+  } else if (is(0, "METER2")) {
+    if (ntok == 1) { printPointer2Map(); return; }
+    if (!parseFloat(2, f) || f < 0 || f > 360) { err(F("usage: METER2 LEFT|ZERO|RIGHT <0..360>")); return; }
+    if (is(1, "LEFT")) g_p2.left = f;
+    else if (is(1, "ZERO")) g_p2.zero = f;
+    else if (is(1, "RIGHT")) g_p2.right = f;
+    else { err(F("usage: METER2 LEFT|ZERO|RIGHT <0..360>")); return; }
+    printPointer2Map();
     saveAndReport();
     appPushNow();
   } else if (is(0, "HOME")) {
